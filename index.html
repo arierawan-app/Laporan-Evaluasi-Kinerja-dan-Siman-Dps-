@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lap Evaluasi Kinerja dan SIMAN v2 Report Generator</title>
+  
+  <!-- Tailwind CSS for styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React and ReactDOM for logic -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel to compile JSX in the browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // --- ICON COMPONENTS (Replaces external Lucide dependencies for standalone hosting) ---
+    const IconWrapper = ({ children, size = 24, className = "" }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+        {children}
+      </svg>
+    );
+    const FileText = (props) => <IconWrapper {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></IconWrapper>;
+    const Download = (props) => <IconWrapper {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></IconWrapper>;
+    const Calendar = (props) => <IconWrapper {...props}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></IconWrapper>;
+    const CalendarDays = Calendar;
+    const Activity = (props) => <IconWrapper {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></IconWrapper>;
+    const FileCheck = (props) => <IconWrapper {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 12"/></IconWrapper>;
+    const User = (props) => <IconWrapper {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></IconWrapper>;
+    const Hash = (props) => <IconWrapper {...props}><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></IconWrapper>;
+
+    // --- MAIN APP COMPONENT ---
+    function App() {
+      const [formData, setFormData] = useState({
+        nomorNd: '215',
+        tanggalNd: '4 Maret 2026',
+        periodeBulan: 'Februari',
+        periodeTahun: '2026',
+        refNdNomor: 'ND-166/WKN.14/2026',
+        refNdTanggal: '9 Februari 2026',
+        targetEvaluasi: 591,
+        capaianEvaluasi: 0,
+        targetTinjut: 296,
+        capaianTinjut: 12,
+        penandatangan: 'I Ketut Arimbawa'
+      });
+
+      const handleChange = (e) => {
+        const { name, value, type } = e.target;
+        setFormData(prev => ({
+          ...prev,
+          [name]: type === 'number' ? (value === '' ? '' : Number(value)) : value
+        }));
+      };
+
+      // Calculations
+      const pctEvaluasi = formData.targetEvaluasi > 0 ? (formData.capaianEvaluasi / formData.targetEvaluasi) * 100 : 0;
+      const pctTinjut = formData.targetTinjut > 0 ? (formData.capaianTinjut / formData.targetTinjut) * 100 : 0;
+      const totalIku = (pctEvaluasi * 0.5) + (pctTinjut * 0.5);
+
+      const formatPct = (val) => val.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + '%';
+
+      // DOC Generation Logic
+      const generateDocx = () => {
+        const htmlContent = `
+          <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+          <head>
+            <meta charset='utf-8'>
+            <title>Nota Dinas</title>
+            <style>
+              @page WordSection1 {
+                size: 210mm 297mm;
+                margin: 25.4mm;
+              }
+              div.WordSection1 { page: WordSection1; font-family: 'Arial', sans-serif; font-size: 11pt; }
+              p { margin: 0 0 10pt 0; line-height: 1.5; text-align: justify; }
+              .center { text-align: center; }
+              .bold { font-weight: bold; }
+              .kop p { margin: 0; line-height: 1.2; text-align: center; }
+              .kop-border { border-bottom: 2px solid black; margin-bottom: 15pt; padding-bottom: 10pt; }
+              .title p { margin: 0; text-align: center; }
+              .meta-table { width: 100%; margin-bottom: 15pt; border-collapse: collapse; }
+              .meta-table td { vertical-align: top; padding: 2pt; }
+              .data-table { width: 100%; border-collapse: collapse; margin: 15pt 0; font-size: 10pt; }
+              .data-table th, .data-table td { border: 1px solid black; padding: 5pt; text-align: center; vertical-align: middle; }
+              .list { margin: 0 0 10pt 0; padding-left: 0; list-style-type: none; counter-reset: my-counter; }
+              .list li { margin-bottom: 10pt; position: relative; padding-left: 25pt; text-align: justify; line-height: 1.5; }
+              .list li::before { content: counter(my-counter) "."; counter-increment: my-counter; position: absolute; left: 0; top: 0; }
+            </style>
+          </head>
+          <body>
+            <div class='WordSection1'>
+              <div class="kop kop-border">
+                <p class="bold" style="font-size: 11pt;">KEMENTERIAN KEUANGAN REPUBLIK INDONESIA</p>
+                <p class="bold" style="font-size: 11pt;">DIREKTORAT JENDERAL KEKAYAAN NEGARA</p>
+                <p class="bold" style="font-size: 11pt;">KANTOR WILAYAH DIREKTORAT JENDERAL KEKAYAAN NEGARA BALI DAN NUSA TENGGARA</p>
+                <p class="bold" style="font-size: 11pt;">KANTOR PELAYANAN KEKAYAAN NEGARA DAN LELANG DENPASAR</p>
+                <p style="font-size: 8pt; margin-top: 4pt;">GEDUNG KEUANGAN NEGARA I, JALAN DR. KUSUMAATMAJA, DENPASAR, BALI 80235;</p>
+                <p style="font-size: 8pt;">TELEPON (0361) 229151, 234623; FAKSIMILE (0361) 229150; LAMAN www.djkn.kemenkeu.go.id</p>
+              </div>
+              
+              <div class="title" style="margin-bottom: 15pt;">
+                <p class="bold" style="font-size: 12pt;">NOTA DINAS</p>
+                <p>NOMOR ND-${formData.nomorNd}/KNL.1401/${formData.periodeTahun}</p>
+              </div>
+
+              <table class="meta-table">
+                <tr><td style="width: 15%;">Yth</td><td style="width: 2%;">:</td><td>Kepala Kantor Wilayah Direktorat Jenderal Kekayaan Negara Bali dan Nusa Tenggara</td></tr>
+                <tr><td>Dari</td><td>:</td><td>Kepala Kantor Pelayanan Kekayaan Negara Dan Lelang Denpasar</td></tr>
+                <tr><td>Sifat</td><td>:</td><td>Segera</td></tr>
+                <tr><td>Lampiran</td><td>:</td><td>1 (satu) Set</td></tr>
+                <tr><td>Hal</td><td>:</td><td style="text-align: justify;">Penyampaian Laporan Bulanan Evaluasi Kinerja Barang Milik Negara BMN dan Laporan Implementasi SIMAN v2 periode ${formData.periodeBulan} ${formData.periodeTahun} pada KPKNL Denpasar</td></tr>
+                <tr><td>Tanggal</td><td>:</td><td>${formData.tanggalNd}</td></tr>
+              </table>
+
+              <p>Berkenaan dengan Nota Dinas Bapak nomor ${formData.refNdNomor} tanggal ${formData.refNdTanggal} hal Pedoman Pelaksanaan IKU Evaluasi Kinerja BMN (Portofolio Aset) Tahun ${formData.periodeTahun} (ND-166) serta dalam rangka implementasi aplikasi SIMAN v2 dalam pengelolaan BMN, dapat kami sampaikan hal sebagai berikut:</p>
+              
+              <ul class="list">
+                <li>Melalui ND-166, disampaikan bahwa dalam rangka pelaporan dan quality assurance atas pencapaian target pengukuran dan tindak lanjut laporan evaluasi kinerja BMN, KPKNL menyampaikan laporan bulanan kepada Kantor Wilayah DJKN Bali dan Nusa Tenggara untuk selanjut disampaikan ke Direktorat PKKN.</li>
+                <li>Adapun rincian umum capaian evaluasi kinerja BMN s.d periode ${formData.periodeBulan} ${formData.periodeTahun} ialah sebagai berikut:
+                  <table class="data-table">
+                    <tr style="background-color: #f3f4f6; font-weight: bold;">
+                      <th>Target Evaluasi Kinerja (NUP)</th>
+                      <th>Capaian Evaluasi Kinerja</th>
+                      <th>% Capaian Evaluasi Kinerja</th>
+                      <th>Target Tindak Lanjut (Paket)</th>
+                      <th>Capaian Tinjut Paket</th>
+                      <th>% Capaian Tinjut</th>
+                      <th>Total Capaian IKU</th>
+                    </tr>
+                    <tr>
+                      <td>${formData.targetEvaluasi}</td>
+                      <td>${formData.capaianEvaluasi}</td>
+                      <td>${formatPct(pctEvaluasi)}</td>
+                      <td>${formData.targetTinjut}</td>
+                      <td>${formData.capaianTinjut}</td>
+                      <td>${formatPct(pctTinjut)}</td>
+                      <td class="bold">${formatPct(totalIku)}</td>
+                    </tr>
+                  </table>
+                </li>
+              </ul>
+
+              <ul class="list" style="counter-reset: my-counter 2;">
+                <li>Selanjutnya, sebagai upaya pengembangan dan perbaikan kualitas aplikasi SIMAN v2 dalam pengelolaan BMN, diperlukan masukan usulan pengembangan terhadap fitur pada aplikasi SIMAN v2.</li>
+                <li>Berkaitan dengan hal tersebut di atas, terlampir kami sampaikan Laporan Monitoring dan Tindak Lanjut Evaluasi Kinerja BMN dan Laporan Implementasi SIMAN v2 periode ${formData.periodeBulan} ${formData.periodeTahun} pada KPKNL Denpasar.</li>
+              </ul>
+
+              <p>Kantor Pelayanan Kekayaan Negara dan Lelang Denpasar berkomitmen untuk selalu menjaga integritas, bersinergi dengan seluruh pemangku kepentingan serta terus berinovasi dalam rangka meningkatkan kualitas pelayanan lebih baik dengan semangat MELASTI (Melayani dengan Sepenuh Hati).</p>
+              
+              <p>Demikian kami sampaikan, atas perhatian dan arahan Bapak, diucapkan terima kasih.</p>
+
+              <table style="width: 100%; border-collapse: collapse; margin-top: 20pt; border: none;">
+                <tr style="border: none;">
+                  <td style="width: 50%; vertical-align: top; border: none; text-align: left;">
+                    <p style="margin-bottom: 5pt;">Tembusan:</p>
+                    <ol style="margin-top: 0; padding-left: 15pt;">
+                      <li>Kepala Bidang Pengelolaan Kekayaan Negara</li>
+                      <li>Kepala Seksi Kepatuhan Internal</li>
+                    </ol>
+                  </td>
+                  <td style="width: 50%; vertical-align: top; text-align: right; border: none;">
+                    <p style="margin-bottom: 50pt;">Ditandatangani secara elektronik</p>
+                    <p class="bold" style="text-decoration: underline;">${formData.penandatangan}</p>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </body>
+          </html>
+        `;
+
+        const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Laporan Bulanan Evaluasi Kinerja Barang Milik Negara BMN dan Laporan Implementasi SIMAN v2 periode ${formData.periodeBulan} ${formData.periodeTahun} pada KPKNL Denpasar.doc`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      };
+
+      const InputField = ({ label, name, type = "text", icon: Icon }) => (
+        <div className="flex flex-col gap-1.5 mb-4">
+          <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            {Icon && <Icon size={16} className="text-slate-500" />} {label}
+          </label>
+          <input
+            type={type} name={name} value={formData[name]} onChange={handleChange}
+            className="px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all text-sm outline-none"
+          />
+        </div>
+      );
+
+      const SelectField = ({ label, name, options, icon: Icon }) => (
+        <div className="flex flex-col gap-1.5 mb-4">
+          <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            {Icon && <Icon size={16} className="text-slate-500" />} {label}
+          </label>
+          <select
+            name={name} value={formData[name]} onChange={handleChange}
+            className="px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-all text-sm outline-none"
+          >
+            {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+          </select>
+        </div>
+      );
+
+      return (
+        <div className="min-h-screen bg-slate-100 p-4 md:p-8 font-sans">
+          <div className="max-w-7xl mx-auto space-y-6">
+            
+            <header className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
+                  <FileText className="text-indigo-600" /> Lap Evaluasi Kinerja dan SIMAN v2 Report Generator
+                </h1>
+                <p className="text-slate-500 text-sm mt-1">Sistem otomatisasi pembuatan Nota Dinas Laporan Bulanan BMN.</p>
+              </div>
+              <button
+                onClick={generateDocx}
+                className="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-6 rounded-xl shadow-md flex items-center justify-center gap-2 transition-all active:scale-95"
+              >
+                <Download size={18} /> Download Document (.docx)
+              </button>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* LEFT: FORM INPUTS */}
+              <div className="lg:col-span-4 space-y-6">
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h2 className="text-lg font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2"><Calendar size={18}/> Periode Laporan</h2>
+                  <div className="grid grid-cols-2 gap-4">
+                    <SelectField
+                      label="Bulan"
+                      name="periodeBulan"
+                      options={['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']}
+                    />
+                    <InputField label="Tahun" name="periodeTahun" type="number" />
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h2 className="text-lg font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2"><FileCheck size={18}/> Referensi ND Pedoman</h2>
+                  <InputField label="Nomor Surat Referensi" name="refNdNomor" />
+                  <InputField label="Tanggal Surat Referensi" name="refNdTanggal" />
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h2 className="text-lg font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2"><Activity size={18}/> Data Capaian BMN</h2>
+                  <div className="grid grid-cols-2 gap-4">
+                    <InputField label="Target Evaluasi" name="targetEvaluasi" type="number" />
+                    <InputField label="Capaian Evaluasi" name="capaianEvaluasi" type="number" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <InputField label="Target Tinjut" name="targetTinjut" type="number" />
+                    <InputField label="Capaian Tinjut" name="capaianTinjut" type="number" />
+                  </div>
+                  
+                  <div className="mt-4 p-4 bg-indigo-50 rounded-xl border border-indigo-100 text-sm">
+                    <div className="flex justify-between mb-1"><span className="text-slate-600">Total IKU (50% Evaluasi + 50% Tinjut):</span> <strong className="text-indigo-700">{formatPct(totalIku)}</strong></div>
+                    <div className="flex justify-between text-xs text-slate-500 mb-1"><span>% Evaluasi (100%):</span> <span>{formatPct(pctEvaluasi)}</span></div>
+                    <div className="flex justify-between text-xs text-slate-500"><span>% Tinjut (100%):</span> <span>{formatPct(pctTinjut)}</span></div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                  <h2 className="text-lg font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2"><CalendarDays size={18}/> Informasi Tambahan</h2>
+                  <InputField label="Nama Penandatangan" name="penandatangan" icon={User} />
+                </div>
+              </div>
+
+              {/* RIGHT: LIVE PREVIEW */}
+              <div className="lg:col-span-8">
+                <div className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden sticky top-6">
+                  <div className="bg-slate-50 px-6 py-3 border-b flex justify-between items-center text-sm font-semibold text-slate-600">
+                    <span>Live Document Preview</span>
+                    <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">Auto-updating</span>
+                  </div>
+                  
+                  <div className="p-8 max-h-[800px] overflow-y-auto bg-gray-50/50">
+                    <div className="bg-white p-10 shadow-sm border border-slate-200 max-w-3xl mx-auto min-h-[1056px] font-sans text-[13px] text-black">
+                      {/* Header */}
+                      <div className="text-center font-bold mb-4 border-b-[3px] border-black pb-4 leading-snug">
+                        <p className="text-[14px]">KEMENTERIAN KEUANGAN REPUBLIK INDONESIA</p>
+                        <p className="text-[14px]">DIREKTORAT JENDERAL KEKAYAAN NEGARA</p>
+                        <p className="text-[13px]">KANTOR WILAYAH DIREKTORAT JENDERAL KEKAYAAN NEGARA BALI DAN NUSA TENGGARA</p>
+                        <p className="text-[13px]">KANTOR PELAYANAN KEKAYAAN NEGARA DAN LELANG DENPASAR</p>
+                        <p className="font-normal text-[10px] mt-1 text-gray-700">GEDUNG KEUANGAN NEGARA I, JALAN DR. KUSUMAATMAJA, DENPASAR, BALI 80235; TELEPON (0361) 229151, 234623; FAKSIMILE (0361) 229150; LAMAN www.djkn.kemenkeu.go.id</p>
+                      </div>
+                      
+                      {/* Title */}
+                      <div className="text-center mb-6">
+                        <h2 className="font-bold text-[15px]">NOTA DINAS</h2>
+                        <p className="mt-1">NOMOR ND-{formData.nomorNd}/KNL.1401/{formData.periodeTahun}</p>
+                      </div>
+
+                      {/* Meta Table */}
+                      <table className="w-full mb-6 text-[13px]">
+                        <tbody>
+                          <tr><td className="w-24 align-top py-1">Yth</td><td className="w-4 align-top py-1">:</td><td className="py-1">Kepala Kantor Wilayah Direktorat Jenderal Kekayaan Negara Bali dan Nusa Tenggara</td></tr>
+                          <tr><td className="align-top py-1">Dari</td><td className="align-top py-1">:</td><td className="py-1">Kepala Kantor Pelayanan Kekayaan Negara Dan Lelang Denpasar</td></tr>
+                          <tr><td className="align-top py-1">Sifat</td><td className="align-top py-1">:</td><td className="py-1">Segera</td></tr>
+                          <tr><td className="align-top py-1">Lampiran</td><td className="align-top py-1">:</td><td className="py-1">1 (satu) Set</td></tr>
+                          <tr><td className="align-top py-1">Hal</td><td className="align-top py-1">:</td><td className="py-1 text-justify">Penyampaian Laporan Bulanan Evaluasi Kinerja Barang Milik Negara BMN dan Laporan Implementasi SIMAN v2 periode {formData.periodeBulan} {formData.periodeTahun} pada KPKNL Denpasar</td></tr>
+                          <tr><td className="align-top py-1">Tanggal</td><td className="align-top py-1">:</td><td className="py-1">{formData.tanggalNd}</td></tr>
+                        </tbody>
+                      </table>
+
+                      {/* Body Text */}
+                      <div className="text-justify space-y-3 leading-relaxed">
+                        <p>Berkenaan dengan Nota Dinas Bapak nomor {formData.refNdNomor} tanggal {formData.refNdTanggal} hal Pedoman Pelaksanaan IKU Evaluasi Kinerja BMN (Portofolio Aset) Tahun {formData.periodeTahun} (ND-166) serta dalam rangka implementasi aplikasi SIMAN v2 dalam pengelolaan BMN, dapat kami sampaikan hal sebagai berikut:</p>
+                        
+                        <div className="flex gap-4">
+                          <span>1.</span>
+                          <p>Melalui ND-166, disampaikan bahwa dalam rangka pelaporan dan quality assurance atas pencapaian target pengukuran dan tindak lanjut laporan evaluasi kinerja BMN, KPKNL menyampaikan laporan bulanan kepada Kantor Wilayah DJKN Bali dan Nusa Tenggara untuk selanjut disampaikan ke Direktorat PKKN.</p>
+                        </div>
+                        
+                        <div className="flex gap-4">
+                          <span>2.</span>
+                          <p>Adapun rincian umum capaian evaluasi kinerja BMN s.d periode {formData.periodeBulan} {formData.periodeTahun} ialah sebagai berikut:</p>
+                        </div>
+
+                        {/* Report Table */}
+                        <table className="w-full text-center border-collapse border border-black my-4 text-[12px]">
+                          <thead>
+                            <tr className="bg-gray-100 font-bold">
+                              <th className="border border-black p-2">Target Evaluasi Kinerja (NUP)</th>
+                              <th className="border border-black p-2">Capaian Evaluasi Kinerja</th>
+                              <th className="border border-black p-2">% Capaian Evaluasi Kinerja</th>
+                              <th className="border border-black p-2">Target Tindak Lanjut (Paket)</th>
+                              <th className="border border-black p-2">Capaian Tinjut Paket</th>
+                              <th className="border border-black p-2">% Capaian Tinjut</th>
+                              <th className="border border-black p-2 bg-indigo-100">Total Capaian IKU</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td className="border border-black p-2">{formData.targetEvaluasi}</td>
+                              <td className="border border-black p-2">{formData.capaianEvaluasi}</td>
+                              <td className="border border-black p-2">{formatPct(pctEvaluasi)}</td>
+                              <td className="border border-black p-2">{formData.targetTinjut}</td>
+                              <td className="border border-black p-2">{formData.capaianTinjut}</td>
+                              <td className="border border-black p-2">{formatPct(pctTinjut)}</td>
+                              <td className="border border-black p-2 font-bold bg-indigo-50">{formatPct(totalIku)}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+
+                        <div className="flex gap-4">
+                          <span>3.</span>
+                          <p>Selanjutnya, sebagai upaya pengembangan dan perbaikan kualitas aplikasi SIMAN v2 dalam pengelolaan BMN, diperlukan masukan usulan pengembangan terhadap fitur pada aplikasi SIMAN v2.</p>
+                        </div>
+
+                        <div className="flex gap-4">
+                          <span>4.</span>
+                          <p>Berkaitan dengan hal tersebut di atas, terlampir kami sampaikan Laporan Monitoring dan Tindak Lanjut Evaluasi Kinerja BMN dan Laporan Implementasi SIMAN v2 periode {formData.periodeBulan} {formData.periodeTahun} pada KPKNL Denpasar.</p>
+                        </div>
+
+                        <p className="mt-6">Kantor Pelayanan Kekayaan Negara dan Lelang Denpasar berkomitmen untuk selalu menjaga integritas, bersinergi dengan seluruh pemangku kepentingan serta terus berinovasi dalam rangka meningkatkan kualitas pelayanan lebih baik dengan semangat MELASTI (Melayani dengan Sepenuh Hati).</p>
+                        
+                        <p className="mt-4">Demikian kami sampaikan, atas perhatian dan arahan Bapak, diucapkan terima kasih.</p>
+                      </div>
+
+                      {/* Signatures */}
+                      <div className="mt-8 mb-24">
+                        <p>Tembusan:</p>
+                        <ol className="list-decimal list-inside ml-4">
+                          <li>Kepala Bidang Pengelolaan Kekayaan Negara</li>
+                          <li>Kepala Seksi Kepatuhan Internal</li>
+                        </ol>
+
+                        <div className="float-right text-right mt-6">
+                          <p className="mb-20">Ditandatangani secara elektronik</p>
+                          <p className="font-bold underline">{formData.penandatangan}</p>
+                        </div>
+                      </div>
+                      
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
